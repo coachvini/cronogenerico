@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Cronômetro Modelo para Academias</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        color-scheme: dark;
+        --bg:#060607;
+        --stage:#0c0d0f;
+        --panel:#15171a;
+        --panel-2:#1c1f23;
+        --line:#2a2e33;
+        --text:#f4f4f5;
+        --muted:#a1a7ad;
+        --accent:#e8e9eb;
+        --go:#2fbf71;
+        --go-dim:#123526;
+        --rest:#3e8fd9;
+        --rest-dim:#12293f;
+        --prep:#e0a81c;
+        --prep-dim:#3a2c07;
+        --danger:#e5484d;
+        --focus:#ffffff;
+      }
+      *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+      html,body{height:100%;}
+      body{
+        margin:0; background:var(--bg); color:var(--text);
+        font-family:"Barlow", system-ui, sans-serif;
+        display:flex; align-items:center; justify-content:center;
+        overflow:hidden;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button{font-family:inherit; cursor:pointer; min-height:36px;}
+      button:focus-visible, [tabindex]:focus-visible{
+        outline:3px solid var(--focus); outline-offset:3px; border-radius:8px;
+      }
+
+      /* ===== Palco 16:9 travado ===== */
+      .stage{
+        position:relative;
+        width:min(100vw, 177.78vh);
+        height:min(56.25vw, 100vh);
+        background:var(--stage);
+        overflow:hidden;
+        flex:none;
+      }
+      .screen{position:absolute; inset:0; display:none;}
+      .screen.active{display:block;}
+
+      /* ===== Tela parada / banners ===== */
+      .slide{
+        position:absolute; inset:0;
+        display:flex; flex-direction:column; align-items:center; justify-content:center;
+        text-align:center; padding:5% 8%;
+        opacity:0; transition:opacity .7s ease;
+        pointer-events:none;
+      }
+      .slide.on{opacity:1;}
+      .slide .art{position:absolute; inset:0; opacity:.5;}
+      .slide > *:not(.art){position:relative; z-index:1;}
+
+      .logo-mark{
+        width:11%; max-width:120px; min-width:56px; aspect-ratio:1;
+        border:3px solid var(--accent); border-radius:18%;
+        display:flex; align-items:center; justify-content:center;
+        margin-bottom:2.2%;
+      }
+      .logo-mark svg{width:62%; height:62%;}
+      .logo-name{
+        font-family:"Barlow Condensed", sans-serif; font-weight:800;
+        font-size:clamp(28px, 7.2vw, 104px); letter-spacing:.06em; line-height:.95;
+      }
+      html[data-hatch-target="tv"] .logo-name{font-size:68px;}
+      .logo-sub{
+        font-family:"Barlow Condensed", sans-serif; font-weight:600;
+        font-size:clamp(12px, 1.9vw, 28px); letter-spacing:.55em; color:var(--muted);
+        margin-top:1.2%; text-indent:.55em;
+      }
+      .slide-kicker{
+        font-family:"Barlow Condensed", sans-serif; font-weight:600;
+        font-size:clamp(13px, 2vw, 30px); letter-spacing:.35em; color:var(--muted);
+        text-indent:.35em; margin-bottom:1.5%;
+      }
+      .slide-big{
+        font-family:"Barlow Condensed", sans-serif; font-weight:800;
+        font-size:clamp(30px, 6.4vw, 92px); line-height:.98; letter-spacing:.02em;
+      }
+      html[data-hatch-target="tv"] .slide-big{font-size:60px;}
+      .slide-big .hl{color:var(--go);}
+      .slide-text{
+        font-size:clamp(13px, 1.7vw, 24px); color:var(--muted); font-weight:500;
+        margin-top:2%; max-width:70%;
+      }
+      .slide-chips{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:2.6%;}
+      .chip{
+        border:1.5px solid var(--line); background:rgba(255,255,255,.04);
+        padding:.45em 1.1em; border-radius:999px;
+        font-family:"Barlow Condensed", sans-serif; font-weight:600;
+        font-size:clamp(13px, 1.8vw, 26px); letter-spacing:.12em;
+      }
+      /* Banners de anúncio (exemplos): cada um com cor própria */
+      .ad .slide-big .hl{color:var(--ad, var(--go));}
+      .ad .slide-kicker{color:var(--ad, var(--muted));}
+      .ad .art{opacity:.85;}
+      .ad-imob{--ad:#f2b33d;}
+      .ad-odonto{--ad:#2fd4c4;}
+      .ad-pizza{--ad:#ff6a3d;}
+      .ad-power{--ad:#a678ff;}
+      .dots{
+        position:absolute; left:50%; transform:translateX(-50%);
+        bottom:4.5%; display:flex; gap:8px; z-index:3;
+      }
+      .dots span{width:26px; height:4px; border-radius:2px; background:#33373c; transition:background .3s;}
+      .dots span.on{background:var(--accent);}
+
+      .btn-start-timer{
+        position:absolute; right:5.6%; bottom:6%; z-index:4;
+        background:rgba(255,255,255,.07); color:#cfd3d7;
+        border:1px solid rgba(255,255,255,.22); border-radius:999px;
+        font-size:13px; font-weight:600; letter-spacing:.04em;
+        padding:8px 16px; min-height:36px;
+        display:inline-flex; align-items:center; gap:7px;
+      }
+      .btn-start-timer:hover{background:rgba(255,255,255,.16); color:#fff;}
+      .btn-start-timer svg{width:14px; height:14px;}
+
+      /* ===== Configuração ===== */
+      #screen-config{background:radial-gradient(120% 140% at 50% 0%, #141619 0%, var(--stage) 60%);}
+      .config-wrap{
+        height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+        padding:3.2% 5%; gap:2.6%;
+      }
+      .config-title{
+        font-family:"Barlow Condensed", sans-serif; font-weight:700;
+        font-size:clamp(20px, 3vw, 42px); letter-spacing:.14em; color:var(--text);
+      }
+      html[data-hatch-target="tv"] .config-title{font-size:30px;}
+      .modes{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+      .mode-btn{
+        background:var(--panel); color:var(--muted); border:2px solid var(--line);
+        border-radius:14px; padding:10px 22px; min-height:52px;
+        display:flex; flex-direction:column; align-items:center; gap:1px;
+      }
+      .mode-btn .m-name{font-family:"Barlow Condensed", sans-serif; font-weight:700; font-size:clamp(18px,2.2vw,30px); letter-spacing:.08em; line-height:1;}
+      .mode-btn .m-desc{font-size:clamp(11px,1.1vw,14px); font-weight:500;}
+      .mode-btn[aria-pressed="true"]{background:var(--panel-2); color:var(--text); border-color:var(--accent);}
+      .mode-btn[aria-pressed="true"] .m-name{color:#fff;}
+
+      .fields{display:flex; gap:14px; flex-wrap:wrap; justify-content:center;}
+      .field{
+        background:var(--panel); border:1.5px solid var(--line); border-radius:14px;
+        padding:10px 14px 12px; min-width:196px;
+      }
+      .field.hidden{display:none;}
+      .field label{
+        display:block; text-align:center; color:var(--muted); font-weight:600;
+        font-size:clamp(12px,1.2vw,15px); letter-spacing:.18em; margin-bottom:8px;
+      }
+      .stepper{display:flex; align-items:center; justify-content:center; gap:6px;}
+      .step-btn{
+        width:42px; height:42px; border-radius:10px; border:1.5px solid var(--line);
+        background:var(--panel-2); color:var(--text); font-size:22px; font-weight:700; line-height:1;
+        display:flex; align-items:center; justify-content:center; padding:0;
+      }
+      .step-btn:hover{border-color:var(--accent);}
+      .step-val{
+        font-family:"Barlow Condensed", sans-serif; font-weight:700;
+        font-size:clamp(26px,3vw,40px); min-width:52px; text-align:center; line-height:1;
+      }
+      .step-unit{color:var(--muted); font-weight:600; font-size:14px; margin:0 1px;}
+      .config-actions{display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:center;}
+      .btn-go{
+        background:var(--go); color:#04160c; border:none; border-radius:999px;
+        font-family:"Barlow Condensed", sans-serif; font-weight:800; letter-spacing:.1em;
+        font-size:clamp(18px,2vw,28px); padding:12px 42px; min-height:54px;
+      }
+      .btn-go:hover{filter:brightness(1.1);}
+      .btn-ghost{
+        background:transparent; color:var(--muted); border:1.5px solid var(--line);
+        border-radius:999px; font-weight:600; font-size:15px; padding:10px 22px; min-height:44px;
+      }
+      .btn-ghost:hover{color:#fff; border-color:var(--accent);}
+      .config-hint{color:#6d7278; font-size:clamp(11px,1.1vw,14px); font-weight:500; text-align:center;}
+
+      /* ===== Cronômetro rodando ===== */
+      #screen-timer{background:#08090a;}
+      .timer-wrap{
+        height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+        padding:3% 5%; gap:1%;
+        transition:background .3s;
+      }
+      #screen-timer.phase-work .timer-wrap{background:radial-gradient(110% 130% at 50% 110%, var(--go-dim) 0%, #08090a 62%);}
+      #screen-timer.phase-rest .timer-wrap{background:radial-gradient(110% 130% at 50% 110%, var(--rest-dim) 0%, #08090a 62%);}
+      #screen-timer.phase-prep .timer-wrap{background:radial-gradient(110% 130% at 50% 110%, var(--prep-dim) 0%, #08090a 62%);}
+      .t-mode{
+        font-family:"Barlow Condensed", sans-serif; font-weight:600; color:var(--muted);
+        font-size:clamp(14px,1.8vw,26px); letter-spacing:.4em; text-indent:.4em;
+      }
+      .t-phase{
+        font-family:"Barlow Condensed", sans-serif; font-weight:800;
+        font-size:clamp(24px,4.2vw,60px); letter-spacing:.14em; line-height:1;
+      }
+      html[data-hatch-target="tv"] .t-phase{font-size:42px;}
+      .phase-work .t-phase{color:var(--go);}
+      .phase-rest .t-phase{color:var(--rest);}
+      .phase-prep .t-phase{color:var(--prep);}
+      .phase-done .t-phase{color:#fff;}
+      .t-clock{
+        font-family:"Barlow Condensed", sans-serif; font-weight:800;
+        font-size:clamp(80px, 19vw, 300px); line-height:.92; letter-spacing:.01em;
+        font-variant-numeric:tabular-nums; text-align:center;
+      }
+      html[data-hatch-target="tv"] .t-clock{font-size:190px;}
+      .t-clock .colon{opacity:.55; padding:0 .02em;}
+      .t-round{
+        font-family:"Barlow Condensed", sans-serif; font-weight:600; color:var(--muted);
+        font-size:clamp(16px,2.4vw,34px); letter-spacing:.25em; text-indent:.25em; min-height:1.2em;
+      }
+      .t-bar{
+        width:min(72%, 900px); height:8px; border-radius:4px; background:#23262a; overflow:hidden; margin-top:1.6%;
+      }
+      .t-bar i{display:block; height:100%; width:0%; background:var(--accent); border-radius:4px; transition:width .2s linear;}
+      .phase-work .t-bar i{background:var(--go);}
+      .phase-rest .t-bar i{background:var(--rest);}
+      .phase-prep .t-bar i{background:var(--prep);}
+      .t-controls{display:flex; gap:12px; margin-top:2.4%; flex-wrap:wrap; justify-content:center;}
+      .btn-pause{
+        background:var(--panel-2); color:#fff; border:1.5px solid var(--line); border-radius:999px;
+        font-weight:700; font-size:16px; padding:11px 30px; min-height:48px; min-width:150px;
+      }
+      .btn-end{
+        background:transparent; color:#f0b6b8; border:1.5px solid #4a2326; border-radius:999px;
+        font-weight:700; font-size:16px; padding:11px 30px; min-height:48px;
+      }
+      .btn-end:hover{border-color:var(--danger); color:#fff;}
+
+      @media (max-width:560px){
+        .field{min-width:160px; padding:8px 10px 10px;}
+        .step-btn{width:38px; height:38px;}
+        .config-wrap{gap:10px; padding:10px;}
+        .config-hint{display:none;}
+        .btn-start-timer{font-size:12px; padding:7px 13px;}
+      }
+      /* Celular em pé: usa a tela toda para configurar com conforto.
+         Na TV e em telas deitadas o palco continua travado em 16:9. */
+      @media (orientation:portrait) and (max-width:700px){
+        .stage{width:100vw; height:100vh; height:100dvh;}
+        .config-wrap{justify-content:flex-start; overflow-y:auto; padding-top:22px;}
+        .slide-big{font-size:clamp(30px, 9vw, 52px);}
+        .logo-name{font-size:clamp(28px, 10vw, 56px);}
+      }
+      @media (prefers-reduced-motion: reduce){
+        .slide{transition:none;}
+        .t-bar i{transition:none;}
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage" aria-label="Cronômetro para TV">
+
+      <!-- ============ TELA PARADA / BANNERS ============ -->
+      <section class="screen active" id="screen-idle" aria-label="Tela de propaganda">
+        <!-- Banner 1: logo -->
+        <div class="slide on">
+          <svg class="art" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="960" height="540" fill="#0c0d0f"/>
+            <g stroke="#1d2024" stroke-width="1.5">
+              <line x1="0" y1="135" x2="960" y2="135"/><line x1="0" y1="270" x2="960" y2="270"/><line x1="0" y1="405" x2="960" y2="405"/>
+              <line x1="240" y1="0" x2="240" y2="540"/><line x1="480" y1="0" x2="480" y2="540"/><line x1="720" y1="0" x2="720" y2="540"/>
+            </g>
+            <circle cx="480" cy="270" r="215" fill="none" stroke="#22252a" stroke-width="2"/>
+            <circle cx="480" cy="270" r="150" fill="none" stroke="#1a1c20" stroke-width="2"/>
+          </svg>
+          <div class="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="#f4f4f5" stroke-width="3.4" stroke-linecap="round">
+              <line x1="6" y1="24" x2="42" y2="24"/>
+              <line x1="13" y1="15" x2="13" y2="33"/><line x1="19" y1="18" x2="19" y2="30"/>
+              <line x1="29" y1="18" x2="29" y2="30"/><line x1="35" y1="15" x2="35" y2="33"/>
+            </svg>
+          </div>
+          <div class="logo-name">SUA ACADEMIA</div>
+          <div class="logo-sub">CENTRO DE TREINAMENTO</div>
+        </div>
+
+        <!-- Banner 2: Imobiliária XYZ (anúncio de exemplo) -->
+        <div class="slide ad ad-imob">
+          <svg class="art" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="960" height="540" fill="#0a1420"/>
+            <g fill="#132a42">
+              <rect x="60" y="190" width="110" height="350"/>
+              <rect x="200" y="110" width="140" height="430"/>
+              <rect x="620" y="150" width="120" height="390"/>
+              <rect x="770" y="230" width="130" height="310"/>
+            </g>
+            <g fill="#f2b33d" opacity=".55">
+              <rect x="225" y="140" width="18" height="24"/><rect x="262" y="140" width="18" height="24"/><rect x="299" y="140" width="18" height="24"/>
+              <rect x="225" y="190" width="18" height="24"/><rect x="299" y="190" width="18" height="24"/>
+              <rect x="225" y="240" width="18" height="24"/><rect x="262" y="240" width="18" height="24"/>
+              <rect x="645" y="185" width="16" height="22"/><rect x="680" y="185" width="16" height="22"/>
+              <rect x="645" y="235" width="16" height="22"/><rect x="680" y="235" width="16" height="22"/><rect x="715" y="235" width="16" height="22"/>
+              <rect x="85" y="225" width="15" height="21"/><rect x="120" y="225" width="15" height="21"/><rect x="85" y="275" width="15" height="21"/>
+              <rect x="795" y="265" width="15" height="21"/><rect x="830" y="265" width="15" height="21"/><rect x="830" y="315" width="15" height="21"/>
+            </g>
+            <rect x="0" y="528" width="960" height="12" fill="#f2b33d" opacity=".35"/>
+          </svg>
+          <div class="slide-kicker">IMOBILIÁRIA XYZ</div>
+          <div class="slide-big">SEU APARTAMENTO NOVO<br /><span class="hl">ESTÁ AQUI</span></div>
+          <p class="slide-text">Apartamentos de 2 e 3 quartos à venda, com entrada facilitada e financiamento sob medida.</p>
+          <div class="slide-chips">
+            <span class="chip">2 E 3 QUARTOS</span>
+            <span class="chip">ENTRADA FACILITADA</span>
+          </div>
+        </div>
+
+        <!-- Banner 3: Clínica Odontológica ABC (anúncio de exemplo) -->
+        <div class="slide ad ad-odonto">
+          <svg class="art" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="960" height="540" fill="#06231f"/>
+            <g fill="none" stroke="#0e4a42" stroke-width="24" opacity=".8">
+              <circle cx="880" cy="70" r="130"/><circle cx="70" cy="500" r="150"/>
+            </g>
+            <g transform="translate(398,26) scale(1.65)" opacity=".16">
+              <path d="M30 12 C20 12 12 22 12 34 C12 46 18 52 20 66 C21 76 23 88 30 88 C37 88 38 74 50 74 C62 74 63 88 70 88 C77 88 79 76 80 66 C82 52 88 46 88 34 C88 22 80 12 70 12 C62 12 58 16 50 16 C42 16 38 12 30 12 Z" fill="#2fd4c4"/>
+            </g>
+            <g fill="#2fd4c4" opacity=".5">
+              <path d="M150 110 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6 Z"/>
+              <path d="M800 380 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5 Z"/>
+            </g>
+          </svg>
+          <div class="slide-kicker">CLÍNICA ODONTOLÓGICA ABC</div>
+          <div class="slide-big">SORRIA COM<br /><span class="hl">CONFIANÇA</span></div>
+          <p class="slide-text">Limpeza e clareamento dental com avaliação gratuita. Agende seu horário.</p>
+          <div class="slide-chips">
+            <span class="chip">LIMPEZA</span>
+            <span class="chip">CLAREAMENTO</span>
+            <span class="chip">AVALIAÇÃO GRATUITA</span>
+          </div>
+        </div>
+
+        <!-- Banner 4: Pizzaria Sabor da Casa (anúncio de exemplo) -->
+        <div class="slide ad ad-pizza">
+          <svg class="art" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="960" height="540" fill="#1c0b06"/>
+            <g transform="translate(480,270)" opacity=".18">
+              <circle r="215" fill="#d98a2b"/>
+              <circle r="188" fill="#f2c14e"/>
+              <g fill="#c03a1e">
+                <circle cx="-95" cy="-80" r="34"/><circle cx="90" cy="-105" r="34"/><circle cx="120" cy="70" r="34"/>
+                <circle cx="-70" cy="105" r="34"/><circle cx="0" cy="0" r="30"/>
+              </g>
+              <g fill="#3e7d2c">
+                <rect x="-150" y="10" width="34" height="12" rx="6" transform="rotate(30 -133 16)"/>
+                <rect x="40" y="-160" width="34" height="12" rx="6" transform="rotate(-20 57 -154)"/>
+                <rect x="60" y="140" width="34" height="12" rx="6" transform="rotate(45 77 146)"/>
+              </g>
+            </g>
+            <g fill="none" stroke="#ff6a3d" stroke-width="3" opacity=".35">
+              <circle cx="90" cy="90" r="46"/><circle cx="880" cy="470" r="60"/>
+            </g>
+          </svg>
+          <div class="slide-kicker">PIZZARIA SABOR DA CASA</div>
+          <div class="slide-big">PIZZA DE FORNO A LENHA,<br /><span class="hl">DIRETO PRA SUA MESA</span></div>
+          <p class="slide-text">Massa artesanal, molho da casa e aquele queijo puxa-puxa. Peça já a sua.</p>
+          <div class="slide-chips">
+            <span class="chip">DELIVERY</span>
+            <span class="chip">TER A DOM, 18H ÀS 23H</span>
+          </div>
+        </div>
+
+        <!-- Banner 5: Loja de Suplementos Power Fit (anúncio de exemplo) -->
+        <div class="slide ad ad-power">
+          <svg class="art" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="960" height="540" fill="#12081f"/>
+            <g opacity=".16">
+              <g transform="translate(120,330)">
+                <rect x="0" y="26" width="200" height="20" rx="10" fill="#a678ff"/>
+                <rect x="-26" y="6" width="26" height="60" rx="8" fill="#a678ff"/>
+                <rect x="200" y="6" width="26" height="60" rx="8" fill="#a678ff"/>
+                <rect x="-48" y="16" width="18" height="40" rx="7" fill="#a678ff"/>
+                <rect x="230" y="16" width="18" height="40" rx="7" fill="#a678ff"/>
+              </g>
+              <g transform="translate(700,90)">
+                <rect x="18" y="0" width="104" height="26" rx="8" fill="#a678ff"/>
+                <rect x="0" y="30" width="140" height="180" rx="20" fill="#a678ff"/>
+                <rect x="22" y="78" width="96" height="84" rx="10" fill="#12081f"/>
+              </g>
+            </g>
+            <g fill="#a678ff" opacity=".45">
+              <path d="M830 300 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6 Z"/>
+              <path d="M120 120 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5 Z"/>
+            </g>
+          </svg>
+          <div class="slide-kicker">LOJA DE SUPLEMENTOS POWER FIT</div>
+          <div class="slide-big">WHEY, CREATINA<br /><span class="hl">E MUITO MAIS</span></div>
+          <p class="slide-text">Tudo para o seu treino render mais: proteína, pré-treino e acessórios.</p>
+          <div class="slide-chips">
+            <span class="chip">WHEY PROTEIN</span>
+            <span class="chip">CREATINA</span>
+            <span class="chip">PRÉ-TREINO</span>
+          </div>
+        </div>
+
+        <div class="dots" id="dots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span><span></span></div>
+
+        <button class="btn-start-timer" id="btnToConfig" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><line x1="12" y1="9.5" x2="12" y2="13"/><line x1="12" y1="13" x2="14.5" y2="14.5"/><line x1="9" y1="2.5" x2="15" y2="2.5"/></svg>
+          Iniciar cronômetro
+        </button>
+      </section>
+
+      <!-- ============ CONFIGURAÇÃO ============ -->
+      <section class="screen" id="screen-config" aria-label="Configuração do cronômetro">
+        <div class="config-wrap">
+          <div class="config-title">CRONÔMETRO</div>
+
+          <div class="modes" role="group" aria-label="Tipo de treino">
+            <button class="mode-btn" type="button" data-mode="amrap" aria-pressed="true">
+              <span class="m-name">AMRAP</span><span class="m-desc">Regressivo, voltas no tempo total</span>
+            </button>
+            <button class="mode-btn" type="button" data-mode="fortime" aria-pressed="false">
+              <span class="m-name">FOR TIME</span><span class="m-desc">Progressivo, até o tempo limite</span>
+            </button>
+            <button class="mode-btn" type="button" data-mode="interval" aria-pressed="false">
+              <span class="m-name">INTERVAL</span><span class="m-desc">Trabalho e descanso por voltas</span>
+            </button>
+          </div>
+
+          <div class="fields">
+            <div class="field" id="field-work">
+              <label id="label-work">TEMPO TOTAL</label>
+              <div class="stepper" data-key="work">
+                <button class="step-btn" type="button" data-step="workMin:-1" aria-label="Diminuir minutos">−</button>
+                <span class="step-val" id="val-workMin">12</span><span class="step-unit">min</span>
+                <button class="step-btn" type="button" data-step="workMin:1" aria-label="Aumentar minutos">+</button>
+                <button class="step-btn" type="button" data-step="workSec:-5" aria-label="Diminuir segundos">−</button>
+                <span class="step-val" id="val-workSec">00</span><span class="step-unit">seg</span>
+                <button class="step-btn" type="button" data-step="workSec:5" aria-label="Aumentar segundos">+</button>
+              </div>
+            </div>
+
+            <div class="field hidden" id="field-rest">
+              <label>DESCANSO</label>
+              <div class="stepper" data-key="rest">
+                <button class="step-btn" type="button" data-step="restMin:-1" aria-label="Diminuir minutos do descanso">−</button>
+                <span class="step-val" id="val-restMin">0</span><span class="step-unit">min</span>
+                <button class="step-btn" type="button" data-step="restMin:1" aria-label="Aumentar minutos do descanso">+</button>
+                <button class="step-btn" type="button" data-step="restSec:-5" aria-label="Diminuir segundos do descanso">−</button>
+                <span class="step-val" id="val-restSec">30</span><span class="step-unit">seg</span>
+                <button class="step-btn" type="button" data-step="restSec:5" aria-label="Aumentar segundos do descanso">+</button>
+              </div>
+            </div>
+
+            <div class="field hidden" id="field-rounds">
+              <label>VOLTAS</label>
+              <div class="stepper" data-key="rounds">
+                <button class="step-btn" type="button" data-step="rounds:-1" aria-label="Diminuir voltas">−</button>
+                <span class="step-val" id="val-rounds">8</span>
+                <button class="step-btn" type="button" data-step="rounds:1" aria-label="Aumentar voltas">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-actions">
+            <button class="btn-ghost" type="button" id="btnBackIdle">Voltar</button>
+            <button class="btn-go" type="button" id="btnStart">INICIAR</button>
+          </div>
+          <p class="config-hint">Preparação de 10 segundos antes de começar. Use as setas do controle para navegar e Enter para confirmar.</p>
+        </div>
+      </section>
+
+      <!-- ============ CRONÔMETRO ============ -->
+      <section class="screen phase-prep" id="screen-timer" aria-label="Cronômetro em execução">
+        <div class="timer-wrap">
+          <div class="t-mode" id="tMode">AMRAP</div>
+          <div class="t-phase" id="tPhase">PREPARAÇÃO</div>
+          <div class="t-clock" id="tClock">00<span class="colon">:</span>10</div>
+          <div class="t-round" id="tRound"></div>
+          <div class="t-bar" aria-hidden="true"><i id="tBar"></i></div>
+          <div class="t-controls">
+            <button class="btn-pause" type="button" id="btnPause">Pausar</button>
+            <button class="btn-end" type="button" id="btnEnd">Encerrar</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------- Telas ---------- */
+        var screens = {
+          idle: document.getElementById("screen-idle"),
+          config: document.getElementById("screen-config"),
+          timer: document.getElementById("screen-timer")
+        };
+        function show(name) {
+          Object.keys(screens).forEach(function (k) {
+            screens[k].classList.toggle("active", k === name);
+          });
+          if (name === "idle") startSlides(); else stopSlides();
+        }
+
+        /* ---------- Banners da tela parada (7 em 7 segundos) ---------- */
+        var slides = Array.prototype.slice.call(document.querySelectorAll("#screen-idle .slide"));
+        var dots = Array.prototype.slice.call(document.querySelectorAll("#dots span"));
+        var slideIdx = 0, slideTimer = null;
+        function paintSlides() {
+          slides.forEach(function (s, i) { s.classList.toggle("on", i === slideIdx); });
+          dots.forEach(function (d, i) { d.classList.toggle("on", i === slideIdx); });
+        }
+        function startSlides() {
+          stopSlides();
+          paintSlides();
+          slideTimer = setInterval(function () {
+            slideIdx = (slideIdx + 1) % slides.length;
+            paintSlides();
+          }, 7000);
+        }
+        function stopSlides() { if (slideTimer) { clearInterval(slideTimer); slideTimer = null; } }
+
+        /* ---------- Áudio: bips ---------- */
+        var audioCtx = null;
+        function ensureAudio() {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        }
+        function beep(freq, dur, vol, when) {
+          if (!audioCtx) return;
+          var t0 = audioCtx.currentTime + (when || 0);
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t0); osc.stop(t0 + dur + 0.05);
+        }
+        function beepShort() { beep(880, 0.14, 0.5, 0); }        // 3, 2, 1
+        function beepLong() { beep(1318, 0.55, 0.85, 0); }       // troca de fase
+        function beepFinish() { beep(1318, 0.5, 0.85, 0); beep(1318, 0.5, 0.85, 0.6); beep(1568, 0.9, 0.9, 1.2); }
+
+        /* ---------- Configuração ---------- */
+        var cfg = { mode: "amrap", workMin: 12, workSec: 0, restMin: 0, restSec: 30, rounds: 8 };
+        var modeLabels = {
+          amrap:   { name: "AMRAP",    work: "TEMPO TOTAL" },
+          fortime: { name: "FOR TIME", work: "TEMPO LIMITE" },
+          interval:{ name: "INTERVAL", work: "TRABALHO" }
+        };
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function paintCfg() {
+          document.getElementById("val-workMin").textContent = cfg.workMin;
+          document.getElementById("val-workSec").textContent = pad(cfg.workSec);
+          document.getElementById("val-restMin").textContent = cfg.restMin;
+          document.getElementById("val-restSec").textContent = pad(cfg.restSec);
+          document.getElementById("val-rounds").textContent = cfg.rounds;
+          document.getElementById("label-work").textContent = modeLabels[cfg.mode].work;
+          var isInterval = cfg.mode === "interval";
+          document.getElementById("field-rest").classList.toggle("hidden", !isInterval);
+          document.getElementById("field-rounds").classList.toggle("hidden", !isInterval);
+          document.querySelectorAll(".mode-btn").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-mode") === cfg.mode ? "true" : "false");
+          });
+        }
+        function clampCfg() {
+          cfg.workMin = Math.max(0, Math.min(99, cfg.workMin));
+          cfg.restMin = Math.max(0, Math.min(99, cfg.restMin));
+          cfg.workSec = ((cfg.workSec % 60) + 60) % 60;
+          cfg.restSec = ((cfg.restSec % 60) + 60) % 60;
+          cfg.rounds = Math.max(1, Math.min(99, cfg.rounds));
+          if (cfg.workMin === 0 && cfg.workSec === 0) cfg.workSec = 5;
+        }
+        document.querySelectorAll(".mode-btn").forEach(function (b) {
+          b.addEventListener("click", function () {
+            cfg.mode = b.getAttribute("data-mode");
+            if (cfg.mode === "fortime" && cfg.workMin === 12 && cfg.workSec === 0) { /* mantém */ }
+            if (cfg.mode === "interval" && cfg.workMin === 12) { cfg.workMin = 0; cfg.workSec = 40; }
+            if (cfg.mode !== "interval" && cfg.workMin === 0 && cfg.workSec === 40) { cfg.workMin = 12; cfg.workSec = 0; }
+            paintCfg();
+          });
+        });
+        document.querySelectorAll("[data-step]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var parts = b.getAttribute("data-step").split(":");
+            cfg[parts[0]] += parseInt(parts[1], 10);
+            clampCfg(); paintCfg();
+          });
+        });
+
+        /* ---------- Motor do cronômetro ---------- */
+        var tMode = document.getElementById("tMode"),
+            tPhase = document.getElementById("tPhase"),
+            tClock = document.getElementById("tClock"),
+            tRound = document.getElementById("tRound"),
+            tBar = document.getElementById("tBar"),
+            btnPause = document.getElementById("btnPause");
+
+        var run = null; // { phases:[{type,label,dur,round,totalRounds}], idx, endAt, remainMs, paused, raf, lastWhole }
+        var PREP = 10;
+
+        function buildPhases() {
+          var work = cfg.workMin * 60 + cfg.workSec;
+          var phases = [{ type: "prep", label: "PREPARAÇÃO", dur: PREP, round: 0, totalRounds: 0 }];
+          if (cfg.mode === "amrap") {
+            phases.push({ type: "work", label: "AMRAP", dur: work, round: 0, totalRounds: 0 });
+          } else if (cfg.mode === "fortime") {
+            phases.push({ type: "work", label: "FOR TIME", dur: work, round: 0, totalRounds: 0, countUp: true });
+          } else {
+            var rest = cfg.restMin * 60 + cfg.restSec;
+            for (var r = 1; r <= cfg.rounds; r++) {
+              phases.push({ type: "work", label: "TRABALHE", dur: work, round: r, totalRounds: cfg.rounds });
+              if (r < cfg.rounds && rest > 0) {
+                phases.push({ type: "rest", label: "DESCANSE", dur: rest, round: r, totalRounds: cfg.rounds });
+              }
+            }
+          }
+          return phases;
+        }
+
+        function fmt(sec) {
+          sec = Math.max(0, Math.round(sec));
+          return pad(Math.floor(sec / 60)) + '<span class="colon">:</span>' + pad(sec % 60);
+        }
+
+        function startTimer() {
+          ensureAudio();
+          run = {
+            phases: buildPhases(), idx: 0, paused: false,
+            remainMs: 0, endAt: 0, lastWhole: -1, finished: false
+          };
+          run.remainMs = run.phases[0].dur * 1000;
+          run.endAt = Date.now() + run.remainMs;
+          btnPause.textContent = "Pausar";
+          show("timer");
+          paintPhase();
+          btnPause.focus();
+          tick();
+        }
+
+        function paintPhase() {
+          var p = run.phases[run.idx];
+          screens.timer.className = "screen active phase-" + p.type;
+          tMode.textContent = modeLabels[cfg.mode].name;
+          tPhase.textContent = p.label;
+          tRound.textContent = p.totalRounds ? ("VOLTA " + p.round + " DE " + p.totalRounds) : "";
+        }
+
+        function tick() {
+          if (!run || run.finished) return;
+          if (!run.paused) {
+            var remain = run.endAt - Date.now();
+            var p = run.phases[run.idx];
+            if (remain <= 0) { nextPhase(); return; }
+            run.remainMs = remain;
+            var remainSec = remain / 1000;
+            var whole = Math.ceil(remainSec);
+            // Bip no 3, no 2 e no 1 (contagem regressiva até a troca)
+            if (whole <= 3 && whole >= 1 && whole !== run.lastWhole) beepShort();
+            run.lastWhole = whole;
+            if (p.countUp) {
+              var elapsed = p.dur - remainSec;
+              tClock.innerHTML = fmt(elapsed);
+              tBar.style.width = (elapsed / p.dur * 100) + "%";
+            } else {
+              tClock.innerHTML = fmt(remainSec);
+              tBar.style.width = ((1 - remainSec / p.dur) * 100) + "%";
+            }
+          }
+          run.raf = requestAnimationFrame(tick);
+        }
+
+        function nextPhase() {
+          run.idx++;
+          run.lastWhole = -1;
+          if (run.idx >= run.phases.length) { finishTimer(); return; }
+          beepLong();
+          var p = run.phases[run.idx];
+          run.remainMs = p.dur * 1000;
+          run.endAt = Date.now() + run.remainMs;
+          paintPhase();
+        }
+
+        function finishTimer() {
+          run.finished = true;
+          if (run.raf) cancelAnimationFrame(run.raf);
+          beepFinish();
+          screens.timer.className = "screen active phase-done";
+          tPhase.textContent = "FIM DO TREINO";
+          tClock.innerHTML = fmt(0);
+          tRound.textContent = "BOM TREINO!";
+          tBar.style.width = "100%";
+          setTimeout(function () { run = null; show("idle"); focusIdleBtn(); }, 4000);
+        }
+
+        function stopTimer() {
+          if (run && run.raf) cancelAnimationFrame(run.raf);
+          run = null;
+          show("idle");
+          focusIdleBtn();
+        }
+
+        btnPause.addEventListener("click", function () {
+          if (!run || run.finished) return;
+          ensureAudio();
+          if (run.paused) {
+            run.paused = false;
+            run.endAt = Date.now() + run.remainMs;
+            btnPause.textContent = "Pausar";
+          } else {
+            run.paused = true;
+            run.remainMs = run.endAt - Date.now();
+            btnPause.textContent = "Continuar";
+          }
+        });
+        document.getElementById("btnEnd").addEventListener("click", stopTimer);
+
+        /* ---------- Navegação entre telas ---------- */
+        var btnToConfig = document.getElementById("btnToConfig");
+        function focusIdleBtn() { btnToConfig.focus(); }
+        btnToConfig.addEventListener("click", function () {
+          ensureAudio();
+          show("config");
+          paintCfg();
+          document.getElementById("btnStart").focus();
+        });
+        document.getElementById("btnBackIdle").addEventListener("click", function () {
+          show("idle"); focusIdleBtn();
+        });
+        document.getElementById("btnStart").addEventListener("click", startTimer);
+
+        /* ---------- Controle remoto / teclado (TV) ---------- */
+        function visibleFocusables() {
+          var active = document.querySelector(".screen.active");
+          if (!active) return [];
+          return Array.prototype.slice.call(
+            active.querySelectorAll("button:not([disabled])")
+          ).filter(function (el) { return el.offsetParent !== null || el === document.activeElement; });
+        }
+        document.addEventListener("keydown", function (e) {
+          var key = e.key;
+          if (key === "Escape" || key === "BrowserBack") {
+            if (screens.timer.classList.contains("active")) { stopTimer(); e.preventDefault(); }
+            else if (screens.config.classList.contains("active")) { show("idle"); focusIdleBtn(); e.preventDefault(); }
+            return;
+          }
+          if (key === " " && screens.timer.classList.contains("active")) {
+            btnPause.click(); e.preventDefault(); return;
+          }
+          if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].indexOf(key) === -1) return;
+          var items = visibleFocusables();
+          if (!items.length) return;
+          var i = items.indexOf(document.activeElement);
+          var forward = (key === "ArrowRight" || key === "ArrowDown");
+          var next = forward
+            ? items[(i + 1 + items.length) % items.length]
+            : items[(i - 1 + items.length) % items.length];
+          if (next) { next.focus(); e.preventDefault(); }
+        });
+
+        /* ---------- Início ---------- */
+        paintCfg();
+        paintSlides();
+        startSlides();
+        focusIdleBtn();
+      })();
+    </script>
+  </body>
+</html>
