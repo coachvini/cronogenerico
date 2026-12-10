@@ -267,13 +267,36 @@
         .config-hint{display:none;}
         .btn-start-timer{font-size:12px; padding:7px 13px;}
       }
-      /* Celular em pé: usa a tela toda para configurar com conforto.
-         Na TV e em telas deitadas o palco continua travado em 16:9. */
-      @media (orientation:portrait) and (max-width:700px){
-        .stage{width:100vw; height:100vh; height:100dvh;}
-        .config-wrap{justify-content:flex-start; overflow-y:auto; padding-top:22px;}
-        .slide-big{font-size:clamp(30px, 9vw, 52px);}
-        .logo-name{font-size:clamp(28px, 10vw, 56px);}
+      /* Celular em pé: o quadro NÃO se adapta ao formato do celular.
+         Ele continua travado em 16:9, girado deitado (90deg), sem rolar
+         e sem aviso para virar o aparelho. Como o palco gira, os tamanhos
+         de fonte passam a usar vh (o eixo comprido do quadro), para os
+         números e a configuração caberem e preencherem o quadro igual
+         à versão deitada/TV. */
+      @media (orientation:portrait){
+        .stage{
+          width:min(100vh, 177.78vw);
+          height:min(56.25vh, 100vw);
+          transform:rotate(90deg);
+          transform-origin:center center;
+        }
+        .logo-name{font-size:clamp(28px, 7.2vh, 104px);}
+        .logo-sub{font-size:clamp(12px, 1.9vh, 28px);}
+        .slide-kicker{font-size:clamp(13px, 2vh, 30px);}
+        .slide-big{font-size:clamp(30px, 6.4vh, 92px);}
+        .slide-text{font-size:clamp(13px, 1.7vh, 24px);}
+        .chip{font-size:clamp(13px, 1.8vh, 26px);}
+        .config-title{font-size:clamp(20px, 3vh, 42px);}
+        .mode-btn .m-name{font-size:clamp(18px, 2.2vh, 30px);}
+        .mode-btn .m-desc{font-size:clamp(11px, 1.1vh, 14px);}
+        .field label{font-size:clamp(12px, 1.2vh, 15px);}
+        .step-val{font-size:clamp(26px, 3vh, 40px);}
+        .btn-go{font-size:clamp(18px, 2vh, 28px);}
+        .config-hint{font-size:clamp(11px, 1.1vh, 14px);}
+        .t-mode{font-size:clamp(14px, 1.8vh, 26px);}
+        .t-phase{font-size:clamp(24px, 4.2vh, 60px);}
+        .t-clock{font-size:clamp(80px, 19vh, 300px);}
+        .t-round{font-size:clamp(16px, 2.4vh, 34px);}
       }
       @media (prefers-reduced-motion: reduce){
         .slide{transition:none;}
