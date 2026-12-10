@@ -45,7 +45,7 @@
         --prep:#e0a81c;
         --prep-dim:#3a2c07;
         --danger:#e5484d;
-        --focus:#ffffff;
+        --focus:#ffd60a;
       }
       *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
       html,body{height:100%;}
@@ -56,9 +56,25 @@
         overflow:hidden;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
-      button{font-family:inherit; cursor:pointer; min-height:36px;}
-      button:focus-visible, [tabindex]:focus-visible{
-        outline:3px solid var(--focus); outline-offset:3px; border-radius:8px;
+      button{font-family:inherit; cursor:pointer; min-height:36px; transition:transform .15s ease, box-shadow .15s ease, outline-color .15s ease;}
+      button:focus, button:focus-visible, [tabindex]:focus, [tabindex]:focus-visible{
+        outline:4px solid var(--focus); outline-offset:3px; border-radius:10px;
+        box-shadow:0 0 0 7px rgba(255,214,10,.22), 0 0 24px rgba(255,214,10,.35);
+        transform:scale(1.07);
+        z-index:6;
+      }
+      /* O botão da tela parada é absoluto: o foco não pode mudar sua posição */
+      .btn-start-timer:focus, .btn-start-timer:focus-visible{position:absolute;}
+      /* Na TV o foco precisa ser lido de longe: anel mais grosso e botão maior */
+      html[data-hatch-target="tv"] button:focus,
+      html[data-hatch-target="tv"] button:focus-visible{
+        outline-width:5px; outline-offset:4px;
+        box-shadow:0 0 0 9px rgba(255,214,10,.28), 0 0 32px rgba(255,214,10,.45);
+        transform:scale(1.1);
+      }
+      html[data-hatch-target="tv"] .btn-start-timer:focus{
+        transform:scale(1.08);
+        background:rgba(255,214,10,.18); color:#fff;
       }
 
       /* ===== Palco 16:9 travado ===== */
@@ -140,7 +156,7 @@
       .dots span.on{background:var(--accent);}
 
       .btn-start-timer{
-        position:absolute; right:5.6%; bottom:6%; z-index:4;
+        position:absolute; right:6.8%; bottom:7%; z-index:4;
         background:rgba(255,255,255,.07); color:#cfd3d7;
         border:1px solid rgba(255,255,255,.22); border-radius:999px;
         font-size:13px; font-weight:600; letter-spacing:.04em;
@@ -782,33 +798,94 @@
         });
         document.getElementById("btnStart").addEventListener("click", startTimer);
 
-        /* ---------- Controle remoto / teclado (TV) ---------- */
+        /* ---------- Controle remoto / teclado (TV) — navegação espacial por setas ---------- */
+        /* Aperta pra baixo vai pro botão de baixo, pra cima pro de cima,
+           pros lados pros botões do lado. Não usa cursor de mouse:
+           o foco pula de botão em botão conforme a posição real na tela. */
         function visibleFocusables() {
           var active = document.querySelector(".screen.active");
           if (!active) return [];
           return Array.prototype.slice.call(
             active.querySelectorAll("button:not([disabled])")
-          ).filter(function (el) { return el.offsetParent !== null || el === document.activeElement; });
+          ).filter(function (el) {
+            if (el === document.activeElement) return true;
+            var r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) return false;
+            var st = window.getComputedStyle(el);
+            return st.display !== "none" && st.visibility !== "hidden";
+          });
+        }
+        function centerOf(el) {
+          var r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r };
+        }
+        function spatialNavigate(direction) {
+          var items = visibleFocusables();
+          if (!items.length) return false;
+          var current = document.activeElement;
+          var idx = items.indexOf(current);
+          // Sem foco válido na tela atual: foca o primeiro controle (ou o principal)
+          if (idx === -1) {
+            var primary = document.querySelector(".screen.active .btn-go, .screen.active .btn-pause, .screen.active .btn-start-timer");
+            (primary || items[0]).focus();
+            return true;
+          }
+          var cur = centerOf(current);
+          var best = null, bestScore = Infinity;
+          for (var k = 0; k < items.length; k++) {
+            if (items[k] === current) continue;
+            var c = centerOf(items[k]);
+            var dx = c.x - cur.x;
+            var dy = c.y - cur.y;
+            var primaryDist = 0, secondaryDist = 0, valid = false;
+            if (direction === "right" && dx > 8) { valid = true; primaryDist = dx; secondaryDist = Math.abs(dy); }
+            else if (direction === "left" && dx < -8) { valid = true; primaryDist = -dx; secondaryDist = Math.abs(dy); }
+            else if (direction === "down" && dy > 8) { valid = true; primaryDist = dy; secondaryDist = Math.abs(dx); }
+            else if (direction === "up" && dy < -8) { valid = true; primaryDist = -dy; secondaryDist = Math.abs(dx); }
+            if (!valid) continue;
+            // Prioriza quem está alinhado na direção: desvio lateral pesa mais
+            var score = primaryDist + secondaryDist * 2.6 + Math.sqrt(primaryDist * primaryDist + secondaryDist * secondaryDist) * 0.35;
+            // Bônus para sobreposição no eixo secundário (mesma linha/coluna)
+            var overlap = 0;
+            if (direction === "left" || direction === "right") {
+              var top = Math.max(cur.r.top, c.r.top), bottom = Math.min(cur.r.bottom, c.r.bottom);
+              overlap = Math.max(0, bottom - top);
+            } else {
+              var left = Math.max(cur.r.left, c.r.left), right = Math.min(cur.r.right, c.r.right);
+              overlap = Math.max(0, right - left);
+            }
+            if (overlap > 4) score -= overlap * 0.6;
+            if (score < bestScore) { bestScore = score; best = items[k]; }
+          }
+          if (best) { best.focus(); return true; }
+          return false;
         }
         document.addEventListener("keydown", function (e) {
           var key = e.key;
-          if (key === "Escape" || key === "BrowserBack") {
+          // Voltar (controle da TV / Esc): fecha a tela atual primeiro
+          if (key === "Escape" || key === "BrowserBack" || key === "GoBack" || e.keyCode === 461 || e.keyCode === 10009) {
             if (screens.timer.classList.contains("active")) { stopTimer(); e.preventDefault(); }
             else if (screens.config.classList.contains("active")) { show("idle"); focusIdleBtn(); e.preventDefault(); }
             return;
           }
           if (key === " " && screens.timer.classList.contains("active")) {
-            btnPause.click(); e.preventDefault(); return;
+            // Espaço pausa/continua só se o foco não estiver num botão (botão já usa espaço nativo)
+            if (document.activeElement && document.activeElement.tagName !== "BUTTON") {
+              btnPause.click(); e.preventDefault();
+            }
+            return;
           }
-          if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].indexOf(key) === -1) return;
-          var items = visibleFocusables();
-          if (!items.length) return;
-          var i = items.indexOf(document.activeElement);
-          var forward = (key === "ArrowRight" || key === "ArrowDown");
-          var next = forward
-            ? items[(i + 1 + items.length) % items.length]
-            : items[(i - 1 + items.length) % items.length];
-          if (next) { next.focus(); e.preventDefault(); }
+          var dirMap = { ArrowRight: "right", ArrowDown: "down", ArrowLeft: "left", ArrowUp: "up" };
+          // Alguns controles de TV mandam códigos legados
+          if (!dirMap[key]) {
+            if (e.keyCode === 39) dirMap[key] = "right";
+            else if (e.keyCode === 40) dirMap[key] = "down";
+            else if (e.keyCode === 37) dirMap[key] = "left";
+            else if (e.keyCode === 38) dirMap[key] = "up";
+          }
+          var dir = dirMap[key] || (e.keyCode === 39 ? "right" : e.keyCode === 40 ? "down" : e.keyCode === 37 ? "left" : e.keyCode === 38 ? "up" : null);
+          if (!dir) return;
+          if (spatialNavigate(dir)) e.preventDefault();
         });
 
         /* ---------- Início ---------- */
