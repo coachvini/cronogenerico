@@ -61,17 +61,16 @@
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
       button{font-family:inherit; cursor:pointer; min-height:36px; transition:transform .15s ease, box-shadow .15s ease, outline-color .15s ease;}
-      button:focus, button:focus-visible, [tabindex]:focus, [tabindex]:focus-visible{
+      button:focus, [tabindex]:focus{
         outline:4px solid var(--focus); outline-offset:3px; border-radius:10px;
         box-shadow:0 0 0 7px rgba(255,214,10,.22), 0 0 24px rgba(255,214,10,.35);
         transform:scale(1.07);
         z-index:6;
       }
       /* O botão da tela parada é absoluto: o foco não pode mudar sua posição */
-      .btn-start-timer:focus, .btn-start-timer:focus-visible{position:absolute;}
+      .btn-start-timer:focus{position:absolute;}
       /* Na TV o foco precisa ser lido de longe: anel mais grosso e botão maior */
-      html[data-hatch-target="tv"] button:focus,
-      html[data-hatch-target="tv"] button:focus-visible{
+      html[data-hatch-target="tv"] button:focus{
         outline-width:5px; outline-offset:4px;
         box-shadow:0 0 0 9px rgba(255,214,10,.28), 0 0 32px rgba(255,214,10,.45);
         transform:scale(1.1);
@@ -84,29 +83,31 @@
       /* ===== Palco 16:9 travado ===== */
       .stage{
         position:relative;
+        width:100vw; max-width:177.78vh;
+        height:56.25vw; max-height:100vh;
         width:min(100vw, 177.78vh);
         height:min(56.25vw, 100vh);
         background:var(--stage);
         overflow:hidden;
         flex:none;
       }
-      .screen{position:absolute; inset:0; display:none;}
+      .screen{position:absolute; top:0; right:0; bottom:0; left:0; inset:0; display:none;}
       .screen.active{display:block;}
 
       /* ===== Tela parada / banners ===== */
       .slide{
-        position:absolute; inset:0;
+        position:absolute; top:0; right:0; bottom:0; left:0; inset:0;
         display:flex; flex-direction:column; align-items:center; justify-content:center;
         text-align:center; padding:5% 8%;
         opacity:0; transition:opacity .7s ease;
         pointer-events:none;
       }
       .slide.on{opacity:1;}
-      .slide .art{position:absolute; inset:0; opacity:.5;}
+      .slide .art{position:absolute; width:100%; height:100%; top:0; right:0; bottom:0; left:0; inset:0; opacity:.5;}
       .slide > *:not(.art){position:relative; z-index:1;}
 
       .logo-mark{
-        width:11%; max-width:120px; min-width:56px; aspect-ratio:1;
+        width:11vw; height:11vw; max-width:120px; max-height:120px; min-width:56px; min-height:56px;
         border:3px solid var(--accent); border-radius:18%;
         display:flex; align-items:center; justify-content:center;
         margin-bottom:2.2%;
@@ -114,27 +115,27 @@
       .logo-mark svg{width:62%; height:62%;}
       .logo-name{
         font-family:"Barlow Condensed", sans-serif; font-weight:800;
-        font-size:clamp(28px, 7.2vw, 104px); letter-spacing:.06em; line-height:.95;
+        font-size:7.2vw; font-size:clamp(28px, 7.2vw, 104px); letter-spacing:.06em; line-height:.95;
       }
       html[data-hatch-target="tv"] .logo-name{font-size:68px;}
       .logo-sub{
         font-family:"Barlow Condensed", sans-serif; font-weight:600;
-        font-size:clamp(12px, 1.9vw, 28px); letter-spacing:.55em; color:var(--muted);
+        font-size:1.9vw; font-size:clamp(12px, 1.9vw, 28px); letter-spacing:.55em; color:var(--muted);
         margin-top:1.2%; text-indent:.55em;
       }
       .slide-kicker{
         font-family:"Barlow Condensed", sans-serif; font-weight:600;
-        font-size:clamp(13px, 2vw, 30px); letter-spacing:.35em; color:var(--muted);
+        font-size:2vw; font-size:clamp(13px, 2vw, 30px); letter-spacing:.35em; color:var(--muted);
         text-indent:.35em; margin-bottom:1.5%;
       }
       .slide-big{
         font-family:"Barlow Condensed", sans-serif; font-weight:800;
-        font-size:clamp(30px, 6.4vw, 92px); line-height:.98; letter-spacing:.02em;
+        font-size:6.4vw; font-size:clamp(30px, 6.4vw, 92px); line-height:.98; letter-spacing:.02em;
       }
       html[data-hatch-target="tv"] .slide-big{font-size:60px;}
       .slide-big .hl{color:var(--go);}
       .slide-text{
-        font-size:clamp(13px, 1.7vw, 24px); color:var(--muted); font-weight:500;
+        font-size:1.7vw; font-size:clamp(13px, 1.7vw, 24px); color:var(--muted); font-weight:500;
         margin-top:2%; max-width:70%;
       }
       .slide-chips{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:2.6%;}
@@ -142,7 +143,7 @@
         border:1.5px solid var(--line); background:rgba(255,255,255,.04);
         padding:.45em 1.1em; border-radius:999px;
         font-family:"Barlow Condensed", sans-serif; font-weight:600;
-        font-size:clamp(13px, 1.8vw, 26px); letter-spacing:.12em;
+        font-size:1.8vw; font-size:clamp(13px, 1.8vw, 26px); letter-spacing:.12em;
       }
       /* Banners de anúncio (exemplos): cada um com cor própria */
       .ad .slide-big .hl{color:var(--ad, var(--go));}
@@ -178,7 +179,7 @@
       }
       .config-title{
         font-family:"Barlow Condensed", sans-serif; font-weight:700;
-        font-size:clamp(20px, 3vw, 42px); letter-spacing:.14em; color:var(--text);
+        font-size:3vw; font-size:clamp(20px, 3vw, 42px); letter-spacing:.14em; color:var(--text);
       }
       html[data-hatch-target="tv"] .config-title{font-size:30px;}
       .modes{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
@@ -187,8 +188,8 @@
         border-radius:14px; padding:10px 22px; min-height:52px;
         display:flex; flex-direction:column; align-items:center; gap:1px;
       }
-      .mode-btn .m-name{font-family:"Barlow Condensed", sans-serif; font-weight:700; font-size:clamp(18px,2.2vw,30px); letter-spacing:.08em; line-height:1;}
-      .mode-btn .m-desc{font-size:clamp(11px,1.1vw,14px); font-weight:500;}
+      .mode-btn .m-name{font-family:"Barlow Condensed", sans-serif; font-weight:700; font-size:2.2vw; font-size:clamp(18px, 2.2vw, 30px); letter-spacing:.08em; line-height:1;}
+      .mode-btn .m-desc{font-size:1.1vw; font-size:clamp(11px, 1.1vw, 14px); font-weight:500;}
       .mode-btn[aria-pressed="true"]{background:var(--panel-2); color:var(--text); border-color:var(--accent);}
       .mode-btn[aria-pressed="true"] .m-name{color:#fff;}
 
@@ -200,7 +201,7 @@
       .field.hidden{display:none;}
       .field label{
         display:block; text-align:center; color:var(--muted); font-weight:600;
-        font-size:clamp(12px,1.2vw,15px); letter-spacing:.18em; margin-bottom:8px;
+        font-size:1.2vw; font-size:clamp(12px, 1.2vw, 15px); letter-spacing:.18em; margin-bottom:8px;
       }
       .stepper{display:flex; align-items:center; justify-content:center; gap:6px;}
       .step-btn{
@@ -211,14 +212,14 @@
       .step-btn:hover{border-color:var(--accent);}
       .step-val{
         font-family:"Barlow Condensed", sans-serif; font-weight:700;
-        font-size:clamp(26px,3vw,40px); min-width:52px; text-align:center; line-height:1;
+        font-size:3vw; font-size:clamp(26px, 3vw, 40px); min-width:52px; text-align:center; line-height:1;
       }
       .step-unit{color:var(--muted); font-weight:600; font-size:14px; margin:0 1px;}
       .config-actions{display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:center;}
       .btn-go{
         background:var(--go); color:#04160c; border:none; border-radius:999px;
         font-family:"Barlow Condensed", sans-serif; font-weight:800; letter-spacing:.1em;
-        font-size:clamp(18px,2vw,28px); padding:12px 42px; min-height:54px;
+        font-size:2vw; font-size:clamp(18px, 2vw, 28px); padding:12px 42px; min-height:54px;
       }
       .btn-go:hover{filter:brightness(1.1);}
       .btn-ghost{
@@ -226,7 +227,7 @@
         border-radius:999px; font-weight:600; font-size:15px; padding:10px 22px; min-height:44px;
       }
       .btn-ghost:hover{color:#fff; border-color:var(--accent);}
-      .config-hint{color:#6d7278; font-size:clamp(11px,1.1vw,14px); font-weight:500; text-align:center;}
+      .config-hint{color:#6d7278; font-size:1.1vw; font-size:clamp(11px, 1.1vw, 14px); font-weight:500; text-align:center;}
 
       /* ===== Cronômetro rodando ===== */
       #screen-timer{background:#08090a;}
@@ -240,11 +241,11 @@
       #screen-timer.phase-prep .timer-wrap{background:radial-gradient(110% 130% at 50% 110%, var(--prep-dim) 0%, #08090a 62%);}
       .t-mode{
         font-family:"Barlow Condensed", sans-serif; font-weight:600; color:var(--muted);
-        font-size:clamp(14px,1.8vw,26px); letter-spacing:.4em; text-indent:.4em;
+        font-size:1.8vw; font-size:clamp(14px, 1.8vw, 26px); letter-spacing:.4em; text-indent:.4em;
       }
       .t-phase{
         font-family:"Barlow Condensed", sans-serif; font-weight:800;
-        font-size:clamp(24px,4.2vw,60px); letter-spacing:.14em; line-height:1;
+        font-size:4.2vw; font-size:clamp(24px, 4.2vw, 60px); letter-spacing:.14em; line-height:1;
       }
       html[data-hatch-target="tv"] .t-phase{font-size:42px;}
       .phase-work .t-phase{color:var(--go);}
@@ -253,17 +254,17 @@
       .phase-done .t-phase{color:#fff;}
       .t-clock{
         font-family:"Barlow Condensed", sans-serif; font-weight:800;
-        font-size:clamp(80px, 19vw, 300px); line-height:.92; letter-spacing:.01em;
+        font-size:19vw; font-size:clamp(80px, 19vw, 300px); line-height:.92; letter-spacing:.01em;
         font-variant-numeric:tabular-nums; text-align:center;
       }
       html[data-hatch-target="tv"] .t-clock{font-size:190px;}
       .t-clock .colon{opacity:.55; padding:0 .02em;}
       .t-round{
         font-family:"Barlow Condensed", sans-serif; font-weight:600; color:var(--muted);
-        font-size:clamp(16px,2.4vw,34px); letter-spacing:.25em; text-indent:.25em; min-height:1.2em;
+        font-size:2.4vw; font-size:clamp(16px, 2.4vw, 34px); letter-spacing:.25em; text-indent:.25em; min-height:1.2em;
       }
       .t-bar{
-        width:min(72%, 900px); height:8px; border-radius:4px; background:#23262a; overflow:hidden; margin-top:1.6%;
+        width:72%; max-width:900px; height:8px; border-radius:4px; background:#23262a; overflow:hidden; margin-top:1.6%;
       }
       .t-bar i{display:block; height:100%; width:0%; background:var(--accent); border-radius:4px; transition:width .2s linear;}
       .phase-work .t-bar i{background:var(--go);}
@@ -295,29 +296,43 @@
          à versão deitada/TV. */
       @media (orientation:portrait){
         .stage{
+          width:100vh; max-width:177.78vw;
+          height:56.25vh; max-height:100vw;
           width:min(100vh, 177.78vw);
           height:min(56.25vh, 100vw);
           transform:rotate(90deg);
           transform-origin:center center;
         }
-        .logo-name{font-size:clamp(28px, 7.2vh, 104px);}
-        .logo-sub{font-size:clamp(12px, 1.9vh, 28px);}
-        .slide-kicker{font-size:clamp(13px, 2vh, 30px);}
-        .slide-big{font-size:clamp(30px, 6.4vh, 92px);}
-        .slide-text{font-size:clamp(13px, 1.7vh, 24px);}
-        .chip{font-size:clamp(13px, 1.8vh, 26px);}
-        .config-title{font-size:clamp(20px, 3vh, 42px);}
-        .mode-btn .m-name{font-size:clamp(18px, 2.2vh, 30px);}
-        .mode-btn .m-desc{font-size:clamp(11px, 1.1vh, 14px);}
-        .field label{font-size:clamp(12px, 1.2vh, 15px);}
-        .step-val{font-size:clamp(26px, 3vh, 40px);}
-        .btn-go{font-size:clamp(18px, 2vh, 28px);}
-        .config-hint{font-size:clamp(11px, 1.1vh, 14px);}
-        .t-mode{font-size:clamp(14px, 1.8vh, 26px);}
-        .t-phase{font-size:clamp(24px, 4.2vh, 60px);}
-        .t-clock{font-size:clamp(80px, 19vh, 300px);}
-        .t-round{font-size:clamp(16px, 2.4vh, 34px);}
+        .logo-name{font-size:7.2vh; font-size:clamp(28px, 7.2vh, 104px);}
+        .logo-sub{font-size:1.9vh; font-size:clamp(12px, 1.9vh, 28px);}
+        .slide-kicker{font-size:2vh; font-size:clamp(13px, 2vh, 30px);}
+        .slide-big{font-size:6.4vh; font-size:clamp(30px, 6.4vh, 92px);}
+        .slide-text{font-size:1.7vh; font-size:clamp(13px, 1.7vh, 24px);}
+        .chip{font-size:1.8vh; font-size:clamp(13px, 1.8vh, 26px);}
+        .config-title{font-size:3vh; font-size:clamp(20px, 3vh, 42px);}
+        .mode-btn .m-name{font-size:2.2vh; font-size:clamp(18px, 2.2vh, 30px);}
+        .mode-btn .m-desc{font-size:1.1vh; font-size:clamp(11px, 1.1vh, 14px);}
+        .field label{font-size:1.2vh; font-size:clamp(12px, 1.2vh, 15px);}
+        .step-val{font-size:3vh; font-size:clamp(26px, 3vh, 40px);}
+        .btn-go{font-size:2vh; font-size:clamp(18px, 2vh, 28px);}
+        .config-hint{font-size:1.1vh; font-size:clamp(11px, 1.1vh, 14px);}
+        .t-mode{font-size:1.8vh; font-size:clamp(14px, 1.8vh, 26px);}
+        .t-phase{font-size:4.2vh; font-size:clamp(24px, 4.2vh, 60px);}
+        .t-clock{font-size:19vh; font-size:clamp(80px, 19vh, 300px);}
+        .t-round{font-size:2.4vh; font-size:clamp(16px, 2.4vh, 34px);}
+        .logo-mark{width:11vh; height:11vh;}
       }
+      /* Navegador antigo sem gap em flex: respiro via margem */
+      html.no-flex-gap .slide-chips .chip{margin:5px;}
+      html.no-flex-gap .dots span{margin:0 4px;}
+      html.no-flex-gap .btn-start-timer svg{margin-right:7px;}
+      html.no-flex-gap .modes .mode-btn{margin:6px;}
+      html.no-flex-gap .fields .field{margin:7px;}
+      html.no-flex-gap .stepper > *{margin:0 3px;}
+      html.no-flex-gap .config-actions > *{margin:6px;}
+      html.no-flex-gap .t-controls > *{margin:6px;}
+      html.no-flex-gap .config-wrap > *{margin-top:1.2%; margin-bottom:1.2%;}
+      html.no-flex-gap .timer-wrap > *{margin-top:.5%; margin-bottom:.5%;}
       @media (prefers-reduced-motion: reduce){
         .slide{transition:none;}
         .t-bar i{transition:none;}
@@ -584,6 +599,34 @@
           lastClickAt = now;
         }, true);
 
+        /* ---------- Palco 16:9 em px + gap antigo ----------
+           Navegador antigo de TV (LG webOS) ignora min()/clamp()/inset e
+           o quadro encolhia numa coluna estreita. O CSS já tem reservas
+           antigas; aqui o tamanho do palco também é posto em px, medido
+           da janela, então ele preenche a tela em qualquer navegador. */
+        var stageEl = document.getElementById("stage");
+        function fitStage() {
+          var vw = window.innerWidth || document.documentElement.clientWidth;
+          var vh = window.innerHeight || document.documentElement.clientHeight;
+          if (!vw || !vh) return;
+          var longSide = Math.min(Math.max(vw, vh), Math.min(vw, vh) * 16 / 9);
+          stageEl.style.width = Math.floor(longSide) + "px";
+          stageEl.style.height = Math.floor(longSide * 9 / 16) + "px";
+        }
+        fitStage();
+        window.addEventListener("resize", fitStage);
+        window.addEventListener("orientationchange", function () { setTimeout(fitStage, 60); });
+        (function detectFlexGap() {
+          var t = document.createElement("div");
+          t.style.cssText = "display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden;";
+          t.appendChild(document.createElement("div"));
+          t.appendChild(document.createElement("div"));
+          document.body.appendChild(t);
+          var ok = t.scrollHeight === 1;
+          document.body.removeChild(t);
+          if (!ok) document.documentElement.className += " no-flex-gap";
+        })();
+
         /* ---------- Telas ---------- */
         var screens = {
           idle: document.getElementById("screen-idle"),
@@ -659,7 +702,7 @@
           var isInterval = cfg.mode === "interval";
           document.getElementById("field-rest").classList.toggle("hidden", !isInterval);
           document.getElementById("field-rounds").classList.toggle("hidden", !isInterval);
-          document.querySelectorAll(".mode-btn").forEach(function (b) {
+          Array.prototype.slice.call(document.querySelectorAll(".mode-btn")).forEach(function (b) {
             b.setAttribute("aria-pressed", b.getAttribute("data-mode") === cfg.mode ? "true" : "false");
           });
         }
@@ -671,7 +714,7 @@
           cfg.rounds = Math.max(1, Math.min(99, cfg.rounds));
           if (cfg.workMin === 0 && cfg.workSec === 0) cfg.workSec = 5;
         }
-        document.querySelectorAll(".mode-btn").forEach(function (b) {
+        Array.prototype.slice.call(document.querySelectorAll(".mode-btn")).forEach(function (b) {
           b.addEventListener("click", function () {
             cfg.mode = b.getAttribute("data-mode");
             if (cfg.mode === "fortime" && cfg.workMin === 12 && cfg.workSec === 0) { /* mantém */ }
@@ -680,7 +723,7 @@
             paintCfg();
           });
         });
-        document.querySelectorAll("[data-step]").forEach(function (b) {
+        Array.prototype.slice.call(document.querySelectorAll("[data-step]")).forEach(function (b) {
           b.addEventListener("click", function () {
             var parts = b.getAttribute("data-step").split(":");
             cfg[parts[0]] += parseInt(parts[1], 10);
@@ -894,17 +937,17 @@
         document.addEventListener("keydown", function (e) {
           var key = e.key;
           // Segurar o OK não repete o clique: um aperto, uma ação
-          if (e.repeat && (key === "Enter" || key === " " || key === "Spacebar")) {
+          if (e.repeat && (key === "Enter" || key === " " || key === "Spacebar" || e.keyCode === 13 || e.keyCode === 32)) {
             e.preventDefault();
             return;
           }
           // Voltar (controle da TV / Esc): fecha a tela atual primeiro
-          if (key === "Escape" || key === "BrowserBack" || key === "GoBack" || e.keyCode === 461 || e.keyCode === 10009) {
+          if (key === "Escape" || key === "BrowserBack" || key === "GoBack" || e.keyCode === 27 || e.keyCode === 461 || e.keyCode === 10009) {
             if (screens.timer.classList.contains("active")) { stopTimer(); e.preventDefault(); }
             else if (screens.config.classList.contains("active")) { show("idle"); focusIdleBtn(); e.preventDefault(); }
             return;
           }
-          if (key === " " && screens.timer.classList.contains("active")) {
+          if ((key === " " || e.keyCode === 32) && screens.timer.classList.contains("active")) {
             // Espaço pausa/continua só se o foco não estiver num botão (botão já usa espaço nativo)
             if (document.activeElement && document.activeElement.tagName !== "BUTTON") {
               btnPause.click(); e.preventDefault();
