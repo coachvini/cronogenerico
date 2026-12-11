@@ -661,24 +661,30 @@
         /* ---------- Áudio: bips ---------- */
         var audioCtx = null;
         function ensureAudio() {
-          if (!audioCtx) {
-            var AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) audioCtx = new AC();
-          }
-          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+          /* Áudio nunca pode derrubar o cronômetro: em navegador
+             antigo de TV, qualquer erro aqui fica contido. */
+          try {
+            if (!audioCtx) {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+          } catch (e) { audioCtx = null; }
         }
         function beep(freq, dur, vol, when) {
           if (!audioCtx) return;
-          var t0 = audioCtx.currentTime + (when || 0);
-          var osc = audioCtx.createOscillator();
-          var gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.0001, t0);
-          gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-          osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.start(t0); osc.stop(t0 + dur + 0.05);
+          try {
+            var t0 = audioCtx.currentTime + (when || 0);
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(t0); osc.stop(t0 + dur + 0.05);
+          } catch (e) { /* sem bip, mas o tempo continua correndo */ }
         }
         function beepShort() { beep(880, 0.14, 0.5, 0); }        // 3, 2, 1
         function beepLong() { beep(1318, 0.55, 0.85, 0); }       // troca de fase
@@ -739,7 +745,7 @@
             tBar = document.getElementById("tBar"),
             btnPause = document.getElementById("btnPause");
 
-        var run = null; // { phases:[{type,label,dur,round,totalRounds}], idx, endAt, remainMs, paused, raf, lastWhole }
+        var run = null; // { phases:[{type,label,dur,round,totalRounds}], idx, endAt, remainMs, paused, timerId, lastWhole, lastShown }
         var PREP = 10;
 
         function buildPhases() {
@@ -768,17 +774,24 @@
 
         function startTimer() {
           ensureAudio();
+          if (run && run.timerId) clearInterval(run.timerId);
           run = {
             phases: buildPhases(), idx: 0, paused: false,
-            remainMs: 0, endAt: 0, lastWhole: -1, finished: false
+            remainMs: 0, endAt: 0, lastWhole: -1, lastShown: -1, finished: false, timerId: null
           };
           run.remainMs = run.phases[0].dur * 1000;
           run.endAt = Date.now() + run.remainMs;
           btnPause.textContent = "Pausar";
           show("timer");
           paintPhase();
+          paintClock(run.remainMs);
           btnPause.focus();
-          tick();
+          /* Laço por setInterval, e não por requestAnimationFrame:
+             o intervalo continua rodando sozinho entre uma fase e
+             outra e funciona igual em navegador antigo de TV.
+             Antes, o laço morria na primeira troca de fase e a tela
+             congelava em 00:00, já em "Trabalhe, volta 1 de 8". */
+          run.timerId = setInterval(tick, 100);
         }
 
         function paintPhase() {
@@ -789,55 +802,83 @@
           tRound.textContent = p.totalRounds ? ("VOLTA " + p.round + " DE " + p.totalRounds) : "";
         }
 
-        function tick() {
-          if (!run || run.finished) return;
-          if (!run.paused) {
-            var remain = run.endAt - Date.now();
-            var p = run.phases[run.idx];
-            if (remain <= 0) { nextPhase(); return; }
-            run.remainMs = remain;
-            var remainSec = remain / 1000;
-            var whole = Math.ceil(remainSec);
-            // Bip no 3, no 2 e no 1 (contagem regressiva até a troca)
-            if (whole <= 3 && whole >= 1 && whole !== run.lastWhole) beepShort();
-            run.lastWhole = whole;
-            if (p.countUp) {
-              var elapsed = p.dur - remainSec;
-              tClock.innerHTML = fmt(elapsed);
-              tBar.style.width = (elapsed / p.dur * 100) + "%";
-            } else {
-              tClock.innerHTML = fmt(remainSec);
-              tBar.style.width = ((1 - remainSec / p.dur) * 100) + "%";
-            }
+        function paintClock(remainMs) {
+          var p = run.phases[run.idx];
+          var remainSec = Math.max(0, remainMs / 1000);
+          var shown, pct;
+          if (p.countUp) {
+            var elapsed = Math.max(0, p.dur - remainSec);
+            shown = Math.floor(elapsed);
+            pct = elapsed / p.dur * 100;
+          } else {
+            /* Regressivo arredonda pra cima: 39,2s ainda mostra 00:40
+               e o 00:00 só aparece quando a fase realmente troca. */
+            shown = Math.ceil(remainSec);
+            pct = (1 - remainSec / p.dur) * 100;
           }
-          run.raf = requestAnimationFrame(tick);
+          /* Só mexe no número grande quando o segundo muda:
+             menos repintura numa TV fraca. */
+          if (shown !== run.lastShown) {
+            run.lastShown = shown;
+            tClock.innerHTML = fmt(shown);
+          }
+          tBar.style.width = Math.max(0, Math.min(100, pct)) + "%";
         }
 
+        function tick() {
+          if (!run || run.finished || run.paused) return;
+          /* Se o navegador atrasou o laço, avança quantas fases
+             forem precisas de uma vez, sem perder o ritmo. */
+          var guard = 0;
+          while (run.endAt - Date.now() <= 0 && guard++ < 200) {
+            if (!nextPhase()) return; // treino terminou
+          }
+          var remain = run.endAt - Date.now();
+          run.remainMs = remain;
+          var whole = Math.ceil(remain / 1000);
+          // Bip no 3, no 2 e no 1 (contagem regressiva até a troca)
+          if (whole <= 3 && whole >= 1 && whole !== run.lastWhole) beepShort();
+          run.lastWhole = whole;
+          paintClock(remain);
+        }
+
+        /* Avança uma fase. Retorna false quando o treino acabou.
+           O relógio da fase nova é pintado na hora, e o setInterval
+           segue rodando: a contagem nunca para numa troca. */
         function nextPhase() {
           run.idx++;
           run.lastWhole = -1;
-          if (run.idx >= run.phases.length) { finishTimer(); return; }
+          run.lastShown = -1;
+          if (run.idx >= run.phases.length) { finishTimer(); return false; }
           beepLong();
           var p = run.phases[run.idx];
-          run.remainMs = p.dur * 1000;
-          run.endAt = Date.now() + run.remainMs;
+          /* Soma a duração ao fim da fase anterior, em vez de contar
+             a partir de agora: atraso do navegador não acumula. */
+          run.endAt += p.dur * 1000;
+          run.remainMs = run.endAt - Date.now();
           paintPhase();
+          paintClock(run.remainMs);
+          return true;
         }
 
         function finishTimer() {
+          var done = run;
           run.finished = true;
-          if (run.raf) cancelAnimationFrame(run.raf);
+          if (run.timerId) { clearInterval(run.timerId); run.timerId = null; }
           beepFinish();
           screens.timer.className = "screen active phase-done";
           tPhase.textContent = "FIM DO TREINO";
           tClock.innerHTML = fmt(0);
           tRound.textContent = "BOM TREINO!";
           tBar.style.width = "100%";
-          setTimeout(function () { run = null; show("idle"); focusIdleBtn(); }, 4000);
+          setTimeout(function () {
+            if (run !== done) return; // já encerraram ou começaram outro
+            run = null; show("idle"); focusIdleBtn();
+          }, 4000);
         }
 
         function stopTimer() {
-          if (run && run.raf) cancelAnimationFrame(run.raf);
+          if (run && run.timerId) clearInterval(run.timerId);
           run = null;
           show("idle");
           focusIdleBtn();
