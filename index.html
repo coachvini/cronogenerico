@@ -239,13 +239,44 @@
       #screen-timer.phase-work .timer-wrap{background:radial-gradient(110% 130% at 50% 110%, var(--go-dim) 0%, #08090a 62%);}
       #screen-timer.phase-rest .timer-wrap{background:radial-gradient(110% 130% at 50% 110%, var(--rest-dim) 0%, #08090a 62%);}
       #screen-timer.phase-prep .timer-wrap{background:radial-gradient(110% 130% at 50% 110%, var(--prep-dim) 0%, #08090a 62%);}
+      /* Mesma fila da tela parada no canto superior esquerdo durante o
+         treino, em 16:9 e com cerca de 30% da largura da tela: 30% da
+         largura e 30% da altura de um quadro 16:9 dão exatamente um
+         retângulo 16:9, sem instrução moderna que a TV antiga não
+         entende. Dentro, os mesmos banners da tela parada são clonados
+         em tamanho cheio (333,33% do cantinho) e encolhidos com scale,
+         então a arte aparece inteira, sem cortar e sem duplicar imagem
+         nenhuma: é a mesma fila, só menor. A troca é estática, sem
+         piscar nem desvanecer. */
+      .corner-ad{
+        position:absolute; z-index:2;
+        top:3%; left:2%;
+        width:30%; height:30%;
+        border:3px solid var(--accent);
+        background:var(--stage);
+        overflow:hidden;
+        pointer-events:none;
+      }
+      .corner-inner{
+        position:absolute; top:0; left:0;
+        width:333.334%; height:333.334%;
+        -webkit-transform:scale(.3); transform:scale(.3);
+        -webkit-transform-origin:0 0; transform-origin:0 0;
+      }
+      .corner-ad .slide{transition:none;}
+      /* Sigla do modo em cima do selo da fase, os dois centralizados no
+         mesmo eixo do relógio, que anda um pouquinho para a direita para
+         não ficar embaixo do banner do canto. O respiro da esquerda é o
+         que desloca esse eixo: metade dele vira o deslocamento. */
       .t-mode{
         font-family:"Barlow Condensed", sans-serif; font-weight:600; color:var(--muted);
         font-size:1.8vw; font-size:clamp(14px, 1.8vw, 26px); letter-spacing:.4em; text-indent:.4em;
+        width:100%; text-align:center; padding-left:12%;
       }
       .t-phase{
         font-family:"Barlow Condensed", sans-serif; font-weight:800;
         font-size:4.2vw; font-size:clamp(24px, 4.2vw, 60px); letter-spacing:.14em; line-height:1;
+        width:100%; text-align:center; padding-left:12%;
       }
       html[data-hatch-target="tv"] .t-phase{font-size:42px;}
       .phase-work .t-phase{color:var(--go);}
@@ -256,12 +287,19 @@
         font-family:"Barlow Condensed", sans-serif; font-weight:800;
         font-size:19vw; font-size:clamp(80px, 19vw, 300px); line-height:.92; letter-spacing:.01em;
         font-variant-numeric:tabular-nums; text-align:center;
+        /* Desloca o número um pouquinho para a direita, para ele não
+           ficar embaixo do banner do canto superior esquerdo. O tamanho
+           continua o mesmo de sempre, só muda o eixo. */
+        width:100%; padding-left:12%;
       }
       html[data-hatch-target="tv"] .t-clock{font-size:190px;}
       .t-clock .colon{opacity:.55; padding:0 .02em;}
+      /* Só a Volta fica no topo, no canto superior direito: o canto
+         superior esquerdo é da fila durante o treino. */
       .t-round{
+        position:absolute; top:3.5%; right:4%; z-index:2;
         font-family:"Barlow Condensed", sans-serif; font-weight:600; color:var(--muted);
-        font-size:2.4vw; font-size:clamp(16px, 2.4vw, 34px); letter-spacing:.25em; text-indent:.25em; min-height:1.2em;
+        font-size:2.4vw; font-size:clamp(16px, 2.4vw, 34px); letter-spacing:.25em; text-align:right;
       }
       .t-bar{
         width:72%; max-width:900px; height:8px; border-radius:4px; background:#23262a; overflow:hidden; margin-top:1.6%;
@@ -529,7 +567,7 @@
                 <span class="step-val" id="val-restMin">0</span><span class="step-unit">min</span>
                 <button class="step-btn" type="button" data-step="restMin:1" aria-label="Aumentar minutos do descanso">+</button>
                 <button class="step-btn" type="button" data-step="restSec:-5" aria-label="Diminuir segundos do descanso">−</button>
-                <span class="step-val" id="val-restSec">30</span><span class="step-unit">seg</span>
+                <span class="step-val" id="val-restSec">00</span><span class="step-unit">seg</span>
                 <button class="step-btn" type="button" data-step="restSec:5" aria-label="Aumentar segundos do descanso">+</button>
               </div>
             </div>
@@ -554,6 +592,13 @@
 
       <!-- ============ CRONÔMETRO ============ -->
       <section class="screen phase-prep" id="screen-timer" aria-label="Cronômetro em execução">
+        <!-- Mesma fila da tela parada no canto superior esquerdo, rodando
+             o treino inteiro: logo SUA ACADEMIA e os banners de exemplo,
+             na mesma ordem e de 7 em 7 segundos, só que menor. Os slides
+             são clonados da tela parada pelo script, sem duplicar imagem. -->
+        <div class="corner-ad" id="cornerAd" aria-hidden="true">
+          <div class="corner-inner" id="cornerInner"></div>
+        </div>
         <div class="timer-wrap">
           <div class="t-mode" id="tMode">AMRAP</div>
           <div class="t-phase" id="tPhase">PREPARAÇÃO</div>
@@ -637,7 +682,9 @@
           Object.keys(screens).forEach(function (k) {
             screens[k].classList.toggle("active", k === name);
           });
-          if (name === "idle") startSlides(); else stopSlides();
+          if (name === "idle") { stopCorner(); startSlides(); }
+          else if (name === "timer") { stopSlides(); startCorner(); }
+          else { stopSlides(); stopCorner(); }
         }
 
         /* ---------- Banners da tela parada (7 em 7 segundos) ---------- */
@@ -657,6 +704,41 @@
           }, 7000);
         }
         function stopSlides() { if (slideTimer) { clearInterval(slideTimer); slideTimer = null; } }
+
+        /* ---------- Fila do canto durante o treino ----------
+           É a mesma fila da tela parada, sem separar nada: os slides
+           acima, na mesma ordem, logo SUA ACADEMIA e os banners de
+           exemplo, de 7 em 7 segundos, em loop, só que no canto superior
+           esquerdo enquanto o cronômetro roda, inclusive na preparação.
+           Os slides do canto são clones dos da tela parada, encolhidos
+           pelo CSS, então nenhuma imagem é duplicada nem baixada de novo.
+           A troca é estática, sem piscar: o slide seguinte só acende no
+           lugar do anterior. Quando entrarem anunciantes de verdade,
+           eles entram na fila da tela parada e passam a girar nos dois
+           lugares de uma vez, tela cheia com o cronômetro parado e menor
+           durante o treino. */
+        var cornerInner = document.getElementById("cornerInner");
+        var cornerSlides = slides.map(function (s) {
+          var clone = s.cloneNode(true);
+          clone.classList.remove("on");
+          cornerInner.appendChild(clone);
+          return clone;
+        });
+        var cornerIdx = 0, cornerTimer = null;
+        function paintCorner() {
+          cornerSlides.forEach(function (s, i) { s.classList.toggle("on", i === cornerIdx); });
+        }
+        function startCorner() {
+          stopCorner();
+          paintCorner();
+          if (cornerSlides.length < 2) return;
+          cornerTimer = setInterval(function () {
+            if (!screens.timer.classList.contains("active")) return;
+            cornerIdx = (cornerIdx + 1) % cornerSlides.length;
+            paintCorner();
+          }, 7000);
+        }
+        function stopCorner() { if (cornerTimer) { clearInterval(cornerTimer); cornerTimer = null; } }
 
         /* ---------- Áudio: bips ---------- */
         var audioCtx = null;
@@ -691,7 +773,10 @@
         function beepFinish() { beep(1318, 0.5, 0.85, 0); beep(1318, 0.5, 0.85, 0.6); beep(1568, 0.9, 0.9, 1.2); }
 
         /* ---------- Configuração ---------- */
-        var cfg = { mode: "amrap", workMin: 12, workSec: 0, restMin: 0, restSec: 30, rounds: 8 };
+        /* Descanso começa sempre zerado, 00:00, nos três modos: a maioria
+           dos treinos não usa intervalo, então quem precisar aumenta de
+           5 em 5 segundos na configuração. */
+        var cfg = { mode: "amrap", workMin: 12, workSec: 0, restMin: 0, restSec: 0, rounds: 8 };
         var modeLabels = {
           amrap:   { name: "AMRAP",    work: "TEMPO TOTAL" },
           fortime: { name: "FOR TIME", work: "TEMPO LIMITE" },
@@ -750,17 +835,22 @@
 
         function buildPhases() {
           var work = cfg.workMin * 60 + cfg.workSec;
-          var phases = [{ type: "prep", label: "PREPARAÇÃO", dur: PREP, round: 0, totalRounds: 0 }];
+          var phases = [{ type: "prep", label: "PREPARAÇÃO", dur: PREP,
+            round: cfg.mode === "interval" ? 1 : 0,
+            totalRounds: cfg.mode === "interval" ? cfg.rounds : 0 }];
+          /* A sigla do modo vai em cima do selo, então o selo é sempre a
+             fase: PREPARAÇÃO, TRABALHO ou DESCANSO, nos três modos. */
           if (cfg.mode === "amrap") {
-            phases.push({ type: "work", label: "AMRAP", dur: work, round: 0, totalRounds: 0 });
+            phases.push({ type: "work", label: "TRABALHO", dur: work, round: 0, totalRounds: 0 });
           } else if (cfg.mode === "fortime") {
-            phases.push({ type: "work", label: "FOR TIME", dur: work, round: 0, totalRounds: 0, countUp: true });
+            phases.push({ type: "work", label: "TRABALHO", dur: work, round: 0, totalRounds: 0, countUp: true });
           } else {
             var rest = cfg.restMin * 60 + cfg.restSec;
             for (var r = 1; r <= cfg.rounds; r++) {
-              phases.push({ type: "work", label: "TRABALHE", dur: work, round: r, totalRounds: cfg.rounds });
+              phases.push({ type: "work", label: "TRABALHO", dur: work, round: r, totalRounds: cfg.rounds });
+              /* Descanso zerado pula direto para a próxima volta */
               if (r < cfg.rounds && rest > 0) {
-                phases.push({ type: "rest", label: "DESCANSE", dur: rest, round: r, totalRounds: cfg.rounds });
+                phases.push({ type: "rest", label: "DESCANSO", dur: rest, round: r, totalRounds: cfg.rounds });
               }
             }
           }
@@ -869,12 +959,16 @@
           screens.timer.className = "screen active phase-done";
           tPhase.textContent = "FIM DO TREINO";
           tClock.innerHTML = fmt(0);
-          tRound.textContent = "BOM TREINO!";
+          tRound.textContent = "";
           tBar.style.width = "100%";
+          /* Tela de fim com bip por 10 segundos e retorno automático para
+             a fila em tela cheia, sem apertar Encerrar. Encerrar ou
+             Voltar antes disso volta na hora, e esta espera antiga não
+             derruba um treino novo que já tenha começado. */
           setTimeout(function () {
             if (run !== done) return; // já encerraram ou começaram outro
             run = null; show("idle"); focusIdleBtn();
-          }, 4000);
+          }, 10000);
         }
 
         function stopTimer() {
